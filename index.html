@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library Manager Pro — Seat & Shift Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --sidebar: #0f172a;
+      --sidebar-hover: rgba(255, 255, 255, 0.08);
+      --sidebar-active: linear-gradient(135deg, #4f46e5, #6366f1);
+      --primary: #4f46e5;
+      --primary-soft: #eef2ff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #10b981;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --amber: #f59e0b;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --red: #ef4444;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --radius: 16px;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #e0e7ff 0%, #f4f6fb 45%, #f8fafc 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Layout */
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--sidebar);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 16px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 100;
+      transition: transform 0.25s ease;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: var(--sidebar-active);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 18px; color: #fff;
+      box-shadow: 0 8px 20px rgba(79,70,229,0.4);
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; color: #fff; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .nav-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 12px;
+      width: 100%; border: none; background: transparent;
+      color: #cbd5e1; padding: 11px 14px; border-radius: 12px;
+      font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: all 0.2s ease; text-align: left;
+    }
+    .nav-btn:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-btn.active {
+      background: var(--sidebar-active);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(79,70,229,0.35);
+    }
+    .nav-badge {
+      margin-left: auto;
+      background: #ef4444; color: #fff;
+      font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 999px;
+    }
+
+    .sidebar-footer {
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px; color: #94a3b8;
+    }
+    .sync-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
+      background: rgba(255,255,255,0.05);
+      margin-bottom: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+    .dot.offline { background: var(--amber); }
+
+    /* Main Area */
+    .main {
+      margin-left: 260px;
+      flex: 1;
+      padding: 24px 28px 40px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; margin-bottom: 22px; flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle {
+      display: none; border: 1px solid var(--border); background: #fff;
+      width: 40px; height: 40px; border-radius: 12px; cursor: pointer;
+      align-items: center; justify-content: center; font-size: 18px;
+    }
+    .page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    .topbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.18s ease;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--primary); color: #fff;
+      box-shadow: 0 6px 16px rgba(79,70,229,0.28);
+    }
+    .btn-primary:hover { background: #4338ca; transform: translateY(-1px); }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-success:hover { background: #059669; }
+    .btn-danger { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 9px; }
+
+    /* Cards & Glass */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.9);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .kpi-card { position: relative; overflow: hidden; }
+    .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .kpi-value { font-size: 26px; font-weight: 800; margin: 8px 0 4px; letter-spacing: -0.02em; }
+    .kpi-meta { font-size: 12px; color: var(--muted); }
+    .kpi-accent {
+      position: absolute; top: 16px; right: 16px;
+      width: 38px; height: 38px; border-radius: 12px;
+      display: grid; place-items: center; font-size: 17px;
+    }
+
+    /* Shift Filter Bar */
+    .filter-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 14px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .pill:hover { border-color: #94a3b8; color: var(--text); }
+    .pill.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(79,70,229,0.25);
+    }
+
+    .legend { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+    .legend-box { width: 12px; height: 12px; border-radius: 4px; }
+
+    /* Visual Seat Map Grid */
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 12px;
+    }
+    .seat-box {
+      border-radius: 14px;
+      padding: 12px 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex; flex-direction: column; gap: 6px;
+      min-height: 98px;
+      position: relative;
+    }
+    .seat-box:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(15,23,42,0.08); }
+    .seat-box.status-free { background: var(--green-bg); border-color: var(--green-border); }
+    .seat-box.status-partial { background: var(--amber-bg); border-color: var(--amber-border); }
+    .seat-box.status-full { background: var(--red-bg); border-color: var(--red-border); }
+
+    .seat-head { display: flex; align-items: center; justify-content: space-between; }
+    .seat-num { font-size: 15px; font-weight: 800; color: var(--text); }
+    .seat-status-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .status-free .seat-status-dot { background: var(--green); }
+    .status-partial .seat-status-dot { background: var(--amber); }
+    .status-full .seat-status-dot { background: var(--red); }
+
+    .seat-shifts { display: flex; flex-wrap: wrap; gap: 4px; }
+    .shift-chip {
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: rgba(15,23,42,0.08); color: var(--text);
+    }
+    .shift-chip.m { background: #dbeafe; color: #1d4ed8; }
+    .shift-chip.e { background: #fef3c7; color: #b45309; }
+    .shift-chip.fd { background: #fee2e2; color: #b91c1c; }
+    .shift-chip.n { background: #ede9fe; color: #6d28d9; }
+
+    .seat-occupant {
+      font-size: 11.5px; color: #334155; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      margin-top: auto;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th {
+      text-align: left; padding: 12px 14px; font-size: 12px; font-weight: 700;
+      color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border); background: #f8fafc;
+    }
+    td { padding: 13px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:hover td { background: rgba(248, 250, 252, 0.8); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    }
+    .badge-green { background: var(--green-bg); color: #047857; }
+    .badge-amber { background: var(--amber-bg); color: #b45309; }
+    .badge-red { background: var(--red-bg); color: #b91c1c; }
+    .badge-indigo { background: var(--primary-soft); color: var(--primary); }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+
+    /* Inputs */
+    .input, .select {
+      width: 100%; padding: 10px 13px; border-radius: 11px;
+      border: 1px solid var(--border); background: #fff;
+      font-size: 13.5px; font-family: inherit; color: var(--text);
+      outline: none; transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.12); }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12.5px; font-weight: 600; color: #334155; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 20px; width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto; padding: 24px;
+      box-shadow: 0 25px 60px rgba(15, 23, 42, 0.28);
+      animation: popIn 0.2s ease;
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 18px; font-weight: 800; }
+    .close-btn {
+      border: none; background: #f1f5f9; width: 32px; height: 32px;
+      border-radius: 999px; cursor: pointer; font-size: 16px; color: #475569;
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Dashboard 2-col */
+    .dash-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
+    .shift-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+    .shift-mini {
+      padding: 14px; border-radius: 14px; background: #f8fafc; border: 1px solid var(--border);
+    }
+
+    /* QR Standee */
+    .qr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .qr-card { text-align: center; padding: 28px 20px; }
+    .qr-img {
+      width: 210px; height: 210px; margin: 16px auto; border-radius: 16px;
+      border: 8px solid #fff; box-shadow: 0 10px 25px rgba(15,23,42,0.1);
+      display: block; background: #fff;
+    }
+
+    /* Standalone Public QR Screen (?join=1 / ?attend=1) */
+    .public-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .public-card { max-width: 440px; width: 100%; padding: 28px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 300;
+      background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px;
+      font-size: 13.5px; font-weight: 600; box-shadow: 0 12px 28px rgba(15,23,42,0.25);
+      transform: translateY(80px); opacity: 0; transition: all 0.25s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .mobile-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 90;
+    }
+    .mobile-overlay.open { display: block; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .dash-grid, .qr-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 820px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; padding: 18px 16px 36px; }
+      .menu-toggle { display: inline-flex; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .topbar, .no-print { display: none !important; }
+      .main { margin-left: 0; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PUBLIC QR MODE CONTAINER (?join=1 or ?attend=1) -->
+  <div id="publicContainer" class="public-screen" style="display:none;"></div>
+
+  <!-- MAIN OWNER APP -->
+  <div id="appShell" class="app-shell">
+    <div id="mobileOverlay" class="mobile-overlay" onclick="toggleSidebar(false)"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">L</div>
+        <div>
+          <div id="sidebarLibName" class="brand-title">Apex Self-Study Library</div>
+          <div class="brand-sub">Seat & Shift Manager</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">
+          <span>📊</span> Dashboard
+        </button>
+        <button class="nav-btn" data-view="seatmap" onclick="switchView('seatmap')">
+          <span>💺</span> Visual Seat Map
+        </button>
+        <button class="nav-btn" data-view="students" onclick="switchView('students')">
+          <span>👥</span> Students & Fees
+        </button>
+        <button class="nav-btn" data-view="requests" onclick="switchView('requests')">
+          <span>📥</span> Admission Requests
+          <span id="reqBadge" class="nav-badge" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-view="attendance" onclick="switchView('attendance')">
+          <span>✅</span> Attendance & Absent
+        </button>
+        <button class="nav-btn" data-view="qrcodes" onclick="switchView('qrcodes')">
+          <span>📱</span> Desk QR Standee
+        </button>
+        <button class="nav-btn" data-view="settings" onclick="switchView('settings')">
+          <span>⚙️</span> Library Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill">
+          <span id="syncDot" class="dot offline"></span>
+          <span id="syncText">Local Mode (Offline Ready)</span>
+        </div>
+        <button class="btn btn-outline btn-sm" style="width:100%; background:rgba(255,255,255,0.08); color:#fff; border-color:rgba(255,255,255,0.12);" onclick="syncWithCloud(true)">
+          🔄 Sync Now
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" onclick="toggleSidebar(true)">☰</button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+            <p id="pageSub" class="page-sub">Live seats, collection aur pending fees overview</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline" onclick="switchView('seatmap')">💺 Seat Map</button>
+          <button class="btn btn-primary" onclick="openStudentModal()">+ Add Student</button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-accent" style="background:#eef2ff; color:#4f46e5;">💺</div>
+            <div class="kpi-label">Active Students / Seats</div>
+            <div id="kpiOccupancy" class="kpi-value">0 / 40</div>
+            <div id="kpiFreeSeats" class="kpi-meta">0 seats completely free</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-accent" style="background:#ecfdf5; color:#059669;">₹</div>
+            <div class="kpi-label">Monthly Collection</div>
+            <div id="kpiCollection" class="kpi-value">₹0</div>
+            <div id="kpiTodayCollection" class="kpi-meta">Today: ₹0</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-accent" style="background:#fef2f2; color:#dc2626;">⏳</div>
+            <div class="kpi-label">Total Pending Fees</div>
+            <div id="kpiPending" class="kpi-value">₹0</div>
+            <div id="kpiPendingCount" class="kpi-meta">0 students due</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-accent" style="background:#fffbeb; color:#d97706;">🔔</div>
+            <div class="kpi-label">Expiring (7 Days) / Expired</div>
+            <div id="kpiExpiring" class="kpi-value">0 / 0</div>
+            <div class="kpi-meta">Follow-up on WhatsApp</div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3 style="font-size:16px; font-weight:700;">Shift-Wise Seat Availability</h3>
+              <button class="btn btn-outline btn-sm" onclick="switchView('seatmap')">Open Map →</button>
+            </div>
+            <div id="shiftSummaryGrid" class="shift-summary-grid"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <h3 style="font-size:16px; font-weight:700;">Action Needed (Expiring / Due)</h3>
+              <button class="btn btn-outline btn-sm" onclick="switchView('students'); setStudentFilter('expiring')">View All</button>
+            </div>
+            <div id="dashAlertsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: VISUAL SEAT MAP -->
+      <section id="view-seatmap" class="view">
+        <div class="card" style="margin-bottom:18px;">
+          <div class="filter-bar" style="margin-bottom:0;">
+            <div class="pill-group" id="shiftFilterPills">
+              <button class="pill active" onclick="setSeatShiftFilter('All', this)">All Shifts</button>
+              <button class="pill" onclick="setSeatShiftFilter('Morning', this)">☀️ Morning (6AM–2PM)</button>
+              <button class="pill" onclick="setSeatShiftFilter('Evening', this)">🌇 Evening (2PM–10PM)</button>
+              <button class="pill" onclick="setSeatShiftFilter('Full Day', this)">🔥 Full Day (6AM–10PM)</button>
+              <button class="pill" onclick="setSeatShiftFilter('Night', this)">🌙 Night (10PM–6AM)</button>
+            </div>
+            <div class="legend">
+              <div class="legend-item"><span class="legend-box" style="background:#10b981;"></span> Free</div>
+              <div class="legend-item"><span class="legend-box" style="background:#f59e0b;"></span> Half / Partial</div>
+              <div class="legend-item"><span class="legend-box" style="background:#ef4444;"></span> Occupied</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="seatMapStats" style="font-size:13px; color:var(--muted); font-weight:600; margin-bottom:12px;"></div>
+        <div id="seatGrid" class="seat-grid"></div>
+
+        <div id="unreservedSection" class="card" style="margin-top:22px; display:none;">
+          <h3 style="font-size:15px; font-weight:700; margin-bottom:10px;">Unreserved / Floating Students</h3>
+          <div id="unreservedList" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: STUDENTS & FEES -->
+      <section id="view-students" class="view">
+        <div class="card">
+          <div class="filter-bar">
+            <div class="pill-group" id="studentFilterPills">
+              <button class="pill active" data-filter="all" onclick="setStudentFilter('all', this)">Active</button>
+              <button class="pill" data-filter="expiring" onclick="setStudentFilter('expiring', this)">Expiring (7d)</button>
+              <button class="pill" data-filter="expired" onclick="setStudentFilter('expired', this)">Expired</button>
+              <button class="pill" data-filter="pending" onclick="setStudentFilter('pending', this)">Pending Fee</button>
+              <button class="pill" data-filter="archived" onclick="setStudentFilter('archived', this)">Vacated / Archive</button>
+            </div>
+            <div style="min-width:240px; flex:1; max-width:320px;">
+              <input id="studentSearch" class="input" placeholder="🔍 Search name, mobile, seat..." oninput="renderStudents()" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Seat & Shift</th>
+                  <th>Validity (DD-MM-YYYY)</th>
+                  <th>Fee Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ADMISSION REQUESTS -->
+      <section id="view-requests" class="view">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h3 style="font-size:16px; font-weight:700;">QR Admission Enquiries</h3>
+              <p style="font-size:13px; color:var(--muted);">Naye students desk QR scan karke form bharenge, aap yahan se Seat allot karein.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="window.open(getBaseUrl() + '?join=1', '_blank')">🔗 Test Join Form</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Name & Phone</th>
+                  <th>Preferred Shift</th>
+                  <th>ID Proof</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="requestsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: ATTENDANCE & LONG ABSENT -->
+      <section id="view-attendance" class="view">
+        <div class="dash-grid">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+              <div>
+                <h3 style="font-size:16px; font-weight:700;">Today's Check-In Log</h3>
+                <p id="todayDateLabel" style="font-size:12.5px; color:var(--muted);"></p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-outline btn-sm" onclick="window.open(getBaseUrl() + '?attend=1', '_blank')">📱 Open QR Screen</button>
+                <button class="btn btn-primary btn-sm" onclick="openManualAttendance()">+ Mark Manual</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Time</th><th>Student</th><th>Seat</th><th>Shift</th></tr>
+                </thead>
+                <tbody id="attendanceTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:16px; font-weight:700; margin-bottom:4px;">Absent 5+ Days Alert</h3>
+            <p style="font-size:12.5px; color:var(--muted); margin-bottom:14px;">Active students jinka 5 din se check-in nahi hua.</p>
+            <div id="absentAlertList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: DESK QR STANDEE -->
+      <section id="view-qrcodes" class="view">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;" class="no-print">
+          <p style="font-size:13.5px; color:var(--muted);">In QR codes ko print karke reception desk par laga dein. (Hosted URL live hone par QR automatically link update kar lega.)</p>
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Print Standee</button>
+        </div>
+        <div class="qr-grid">
+          <div class="card qr-card">
+            <span class="badge badge-indigo">QR 1 — NEW STUDENTS</span>
+            <h3 style="font-size:20px; font-weight:800; margin-top:10px;">New Admission / Enquiry</h3>
+            <p style="font-size:13px; color:var(--muted); margin-top:4px;">Scan karke apni details aur preferred shift bharein</p>
+            <img id="qrJoinImg" class="qr-img" alt="New Admission QR" />
+            <div id="qrJoinUrl" style="font-size:11.5px; color:var(--muted); word-break:break-all;"></div>
+          </div>
+          <div class="card qr-card">
+            <span class="badge badge-green">QR 2 — DAILY ENTRY</span>
+            <h3 style="font-size:20px; font-weight:800; margin-top:10px;">Daily Attendance Check-In</h3>
+            <p style="font-size:13px; color:var(--muted); margin-top:4px;">Entry ke waqt scan karein aur mobile number daalein</p>
+            <img id="qrAttendImg" class="qr-img" alt="Daily Attendance QR" />
+            <div id="qrAttendUrl" style="font-size:11.5px; color:var(--muted); word-break:break-all;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="card" style="max-width:720px;">
+          <h3 style="font-size:17px; font-weight:800; margin-bottom:16px;">Library Configuration & Cloud Sync</h3>
+          <form id="settingsForm" onsubmit="saveSettings(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Library Name</label>
+                <input id="setLibName" class="input" required />
+              </div>
+              <div class="form-group">
+                <label>Total Numbered Seats</label>
+                <input id="setTotalSeats" type="number" min="5" max="300" class="input" required />
+              </div>
+              <div class="form-group">
+                <label>Owner UPI ID (For WhatsApp Reminders)</label>
+                <input id="setUpiId" class="input" placeholder="yourname@upi" />
+              </div>
+              <div class="form-group">
+                <label>Locker Monthly Fee (₹)</label>
+                <input id="setLockerFee" type="number" class="input" />
+              </div>
+              <div class="form-group">
+                <label>Morning Shift Fee (₹/mo)</label>
+                <input id="setFeeMorning" type="number" class="input" />
+              </div>
+              <div class="form-group">
+                <label>Evening Shift Fee (₹/mo)</label>
+                <input id="setFeeEvening" type="number" class="input" />
+              </div>
+              <div class="form-group">
+                <label>Full Day Fee (₹/mo)</label>
+                <input id="setFeeFullDay" type="number" class="input" />
+              </div>
+              <div class="form-group">
+                <label>Night Shift Fee (₹/mo)</label>
+                <input id="setFeeNight" type="number" class="input" />
+              </div>
+              <div class="form-group full">
+                <label>Google Apps Script Web App URL (/exec)</label>
+                <input id="setScriptUrl" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+                <span style="font-size:11.5px; color:var(--muted);">Blank chhodne par app offline LocalStorage mein chalega. Code.gs deploy karke URL yahan paste karein.</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+              <button type="button" class="btn btn-outline" onclick="loadDemoData()">✨ Reset Demo Data</button>
+              <button type="button" class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: SEAT DETAIL MODAL -->
+  <div id="seatModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('seatModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <div id="seatModalTitle" class="modal-title">Seat #1</div>
+        <button class="close-btn" onclick="closeModal('seatModal')">✕</button>
+      </div>
+      <div id="seatModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ADD / EDIT STUDENT MODAL -->
+  <div id="studentModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('studentModal')">
+    <div class="modal">
+      <div class="modal-head">
+        <div id="studentModalTitle" class="modal-title">Add New Student</div>
+        <button class="close-btn" onclick="closeModal('studentModal')">✕</button>
+      </div>
+      <form id="studentForm" onsubmit="saveStudent(event)">
+        <input type="hidden" id="stuId" />
+        <input type="hidden" id="stuReqId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student Name *</label>
+            <input id="stuName" class="input" required placeholder="e.g. Aman Verma" />
+          </div>
+          <div class="form-group">
+            <label>Mobile Number (10 digits) *</label>
+            <input id="stuPhone" class="input" required pattern="[0-9]{10}" maxlength="10" placeholder="9876543210" />
+          </div>
+          <div class="form-group">
+            <label>Shift *</label>
+            <select id="stuShift" class="select" onchange="onShiftOrPlanChange()">
+              <option value="Morning">Morning (6 AM – 2 PM)</option>
+              <option value="Evening">Evening (2 PM – 10 PM)</option>
+              <option value="Full Day">Full Day (6 AM – 10 PM)</option>
+              <option value="Night">Night (10 PM – 6 AM)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Seat Number (Blank = Unreserved)</label>
+            <input id="stuSeat" type="number" min="1" class="input" placeholder="e.g. 12" />
+          </div>
+          <div class="form-group">
+            <label>Aadhaar / ID Proof No.</label>
+            <input id="stuIdProof" class="input" placeholder="Last 4 digits or ID No." />
+          </div>
+          <div class="form-group">
+            <label>Locker No. (Optional)</label>
+            <input id="stuLocker" class="input" placeholder="e.g. L-04" />
+          </div>
+          <div class="form-group">
+            <label>Joining Date *</label>
+            <input id="stuJoinDate" type="date" class="input" required onchange="updateAutoExpiry()" />
+          </div>
+          <div class="form-group">
+            <label>Plan Duration</label>
+            <select id="stuPlan" class="select" onchange="onShiftOrPlanChange()">
+              <option value="1">1 Month</option>
+              <option value="3">3 Months</option>
+              <option value="6">6 Months</option>
+              <option value="12">12 Months</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Expiry Date *</label>
+            <input id="stuExpiry" type="date" class="input" required />
+          </div>
+          <div class="form-group">
+            <label>Total Fee (₹) *</label>
+            <input id="stuTotalFee" type="number" min="0" class="input" required placeholder="Enter total fee" oninput="updatePendingPreview()" />
+          </div>
+          <div class="form-group">
+            <label>Paid Amount (₹) *</label>
+            <input id="stuPaidFee" type="number" min="0" class="input" required placeholder="Enter paid amount" oninput="updatePendingPreview()" />
+          </div>
+          <div class="form-group">
+            <label>Pending Balance (₹)</label>
+            <input id="stuPendingFee" type="number" class="input" readonly style="background:#f8fafc; font-weight:700;" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+          <button type="button" class="btn btn-outline" onclick="closeModal('studentModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: RENEW / PAY PENDING MODAL -->
+  <div id="payModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('payModal')">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <div id="payModalTitle" class="modal-title">Fee Payment</div>
+        <button class="close-btn" onclick="closeModal('payModal')">✕</button>
+      </div>
+      <div id="payModalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Saved!</div>
+
+<script>
+  // =========================================================================
+  // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW (OR IN SETTINGS PAGE)
+  // =========================================================================
+  const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwZdmk5U-LJhTXyK0BWfUWsxZ-NwYh7a9TwXUoZJN5Jk3krJPaWSyeJwIfKVulCb7_G/exec";
+
+  const STORAGE_KEY = "library_manager_pro_v1";
+
+  let state = {
+    settings: {
+      libName: "Apex Self-Study Library",
+      totalSeats: 40,
+      upiId: "apexlibrary@upi",
+      lockerFee: 150,
+      feeMorning: 700,
+      feeEvening: 700,
+      feeFullDay: 1200,
+      feeNight: 600,
+      scriptUrl: DEFAULT_SCRIPT_URL
+    },
+    students: [],
+    payments: [],
+    attendance: [],
+    requests: []
+  };
+
+  let currentSeatFilter = "All";
+  let currentStudentFilter = "all";
+
+  // ==================== HELPERS ====================
+  const todayISO = () => {
+    const d = new Date();
+    const off = d.getTimezoneOffset();
+    return new Date(d.getTime() - off * 60000).toISOString().split("T")[0];
+  };
+
+  const formatINDate = (iso) => {
+    if (!iso) return "-";
+    const [y, m, d] = iso.split("-");
+    return `${d}-${m}-${y}`;
+  };
+
+  const formatINR = (num) => "₹" + Number(num || 0).toLocaleString("en-IN");
+
+  const addMonthsISO = (iso, months) => {
+    const d = new Date(iso + "T00:00:00");
+    d.setMonth(d.getMonth() + Number(months));
+    return d.toISOString().split("T")[0];
+  };
+
+  const daysDiffFromToday = (iso) => {
+    const a = new Date(todayISO() + "T00:00:00");
+    const b = new Date(iso + "T00:00:00");
+    return Math.round((b - a) / 86400000);
+  };
+
+  const showToast = (msg) => {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2800);
+  };
+
+  const getBaseUrl = () => window.location.href.split("?")[0];
+
+  const getScriptUrl = () => (state.settings.scriptUrl || DEFAULT_SCRIPT_URL || "").trim();
+
+  // ==================== STORAGE & DEMO DATA ====================
+  function loadState() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        state = { ...state, ...parsed, settings: { ...state.settings, ...(parsed.settings || {}) } };
+      } catch (e) { console.error(e); }
+    } else {
+      seedDemoData();
+    }
+  }
+
+  function saveStateLocal() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function seedDemoData() {
+    const t = todayISO();
+    state.students = [
+      {
+        id: "STU101", name: "Rohan Sharma", phone: "9811223344", idProof: "AADHAAR-4821",
+        seat: 1, shift: "Morning", locker: "L-01", joinDate: t, plan: 1,
+        expiryDate: addMonthsISO(t, 1), totalFee: 850, paidFee: 850, pendingFee: 0, status: "Active"
+      },
+      {
+        id: "STU102", name: "Priya Gupta", phone: "9876543210", idProof: "AADHAAR-9012",
+        seat: 1, shift: "Evening", locker: "", joinDate: t, plan: 1,
+        expiryDate: addMonthsISO(t, 1), totalFee: 700, paidFee: 500, pendingFee: 200, status: "Active"
+      },
+      {
+        id: "STU103", name: "Vikas Yadav", phone: "9911002233", idProof: "AADHAAR-1190",
+        seat: 2, shift: "Full Day", locker: "L-05", joinDate: addMonthsISO(t, -1), plan: 1,
+        expiryDate: new Date(Date.now() + 4 * 86400000).toISOString().split("T")[0],
+        totalFee: 1350, paidFee: 1350, pendingFee: 0, status: "Active"
+      },
+      {
+        id: "STU104", name: "Neha Rawat", phone: "9711445566", idProof: "AADHAAR-7731",
+        seat: 3, shift: "Morning", locker: "", joinDate: t, plan: 3,
+        expiryDate: addMonthsISO(t, 3), totalFee: 2100, paidFee: 1500, pendingFee: 600, status: "Active"
+      },
+      {
+        id: "STU105", name: "Deepak Kumar", phone: "9650112299", idProof: "AADHAAR-3310",
+        seat: 5, shift: "Night", locker: "", joinDate: addMonthsISO(t, -1), plan: 1,
+        expiryDate: new Date(Date.now() - 2 * 86400000).toISOString().split("T")[0],
+        totalFee: 600, paidFee: 600, pendingFee: 0, status: "Active"
+      }
+    ];
+    state.payments = [
+      { id: "PAY1", studentId: "STU101", studentName: "Rohan Sharma", amount: 850, date: t, note: "New Admission" },
+      { id: "PAY2", studentId: "STU102", studentName: "Priya Gupta", amount: 500, date: t, note: "Part Payment" },
+      { id: "PAY3", studentId: "STU104", studentName: "Neha Rawat", amount: 1500, date: t, note: "3M Advance" }
+    ];
+    state.attendance = [
+      { id: "ATT1", studentId: "STU101", name: "Rohan Sharma", phone: "9811223344", seat: 1, shift: "Morning", date: t, time: "06:15 AM" },
+      { id: "ATT2", studentId: "STU103", name: "Vikas Yadav", phone: "9911002233", seat: 2, shift: "Full Day", date: t, time: "06:40 AM" }
+    ];
+    state.requests = [
+      { id: "REQ1", date: t, name: "Ankit Mehra", phone: "9899112233", shift: "Evening", idProof: "AADHAAR-5541" }
+    ];
+    saveStateLocal();
+  }
+
+  function loadDemoData() {
+    if (!confirm("Demo data load karein? Current local data replace ho jayega.")) return;
+    seedDemoData();
+    renderAll();
+    showToast("Demo data loaded!");
+  }
+
+  function clearAllData() {
+    if (!confirm("Saara local data delete karna hai?")) return;
+    state.students = [];
+    state.payments = [];
+    state.attendance = [];
+    state.requests = [];
+    saveStateLocal();
+    renderAll();
+    showToast("All data cleared.");
+  }
+
+  // ==================== CLOUD SYNC (GOOGLE APPS SCRIPT) ====================
+  async function pushToCloud(action, payload) {
+    const url = getScriptUrl();
+    if (!url) return;
+    try {
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, payload })
+      });
+    } catch (err) {
+      console.warn("Cloud push error:", err);
+    }
+  }
+
+  async function syncWithCloud(manual = false) {
+    const url = getScriptUrl();
+    const dot = document.getElementById("syncDot");
+    const txt = document.getElementById("syncText");
+
+    if (!url) {
+      dot.classList.add("offline");
+      txt.textContent = "Local Mode (No Script URL)";
+      if (manual) showToast("Settings mein Apps Script URL dalein.");
+      return;
+    }
+
+    txt.textContent = "Syncing...";
+    try {
+      const res = await fetch(url + "?action=get_all");
+      const data = await res.json();
+      if (data && data.status === "ok") {
+        if (Array.isArray(data.students)) state.students = data.students;
+        if (Array.isArray(data.payments)) state.payments = data.payments;
+        if (Array.isArray(data.attendance)) state.attendance = data.attendance;
+        if (Array.isArray(data.requests)) state.requests = data.requests;
+        if (data.settings) state.settings = { ...state.settings, ...data.settings, scriptUrl: url };
+        saveStateLocal();
+        renderAll();
+        dot.classList.remove("offline");
+        txt.textContent = "Cloud Synced ✓";
+        if (manual) showToast("Google Sheets se data sync ho gaya!");
+      }
+    } catch (err) {
+      dot.classList.add("offline");
+      txt.textContent = "Offline / Sync Error";
+      if (manual) showToast("Sync failed. URL check karein.");
+    }
+  }
+
+  // ==================== SEAT OCCUPANCY LOGIC ====================
+  function getActiveStudentsOnSeat(seatNo) {
+    return state.students.filter(s => s.status === "Active" && Number(s.seat) === Number(seatNo));
+  }
+
+  function isShiftOccupiedOnSeat(occupants, shiftName) {
+    if (shiftName === "Morning") {
+      return occupants.some(s => s.shift === "Morning" || s.shift === "Full Day");
+    }
+    if (shiftName === "Evening") {
+      return occupants.some(s => s.shift === "Evening" || s.shift === "Full Day");
+    }
+    if (shiftName === "Full Day") {
+      return occupants.some(s => s.shift === "Morning" || s.shift === "Evening" || s.shift === "Full Day");
+    }
+    if (shiftName === "Night") {
+      return occupants.some(s => s.shift === "Night");
+    }
+    return false;
+  }
+
+  function getSeatVisualStatus(occupants, filterShift) {
+    if (filterShift !== "All") {
+      return isShiftOccupiedOnSeat(occupants, filterShift) ? "full" : "free";
+    }
+    if (occupants.length === 0) return "free";
+    const hasMorning = isShiftOccupiedOnSeat(occupants, "Morning");
+    const hasEvening = isShiftOccupiedOnSeat(occupants, "Evening");
+    if (hasMorning && hasEvening) return "full";
+    return "partial";
+  }
+
+  function shiftBadgeHtml(shift) {
+    if (shift === "Morning") return `<span class="shift-chip m">M</span>`;
+    if (shift === "Evening") return `<span class="shift-chip e">E</span>`;
+    if (shift === "Full Day") return `<span class="shift-chip fd">FD</span>`;
+    if (shift === "Night") return `<span class="shift-chip n">N</span>`;
+    return "";
+  }
+
+  // ==================== NAVIGATION ====================
+  const viewMeta = {
+    dashboard: ["Dashboard", "Live seats, collection aur pending fees overview"],
+    seatmap: ["Visual Seat Map", "Shift filter select karein aur kisi bhi seat par click karein"],
+    students: ["Students & Fees", "Fee tracking, plan renewal aur 1-tap WhatsApp messages"],
+    requests: ["Admission Requests", "Desk QR se aayi nayi enquiries ko approve karein"],
+    attendance: ["Attendance & Absent Alerts", "Aaj ke check-ins aur 5+ din se absent students"],
+    qrcodes: ["Desk QR Standee", "Reception desk par lagane ke liye dual QR codes"],
+    settings: ["Library Settings", "Total seats, default fees, UPI ID aur Google Sheets URL"]
+  };
+
+  function switchView(viewId) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + viewId).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === viewId));
+    document.getElementById("pageTitle").textContent = viewMeta[viewId][0];
+    document.getElementById("pageSub").textContent = viewMeta[viewId][1];
+    toggleSidebar(false);
+    if (viewId === "qrcodes") renderQRCodes();
+    if (viewId === "settings") fillSettingsForm();
+  }
+
+  function toggleSidebar(open) {
+    document.getElementById("sidebar").classList.toggle("open", open);
+    document.getElementById("mobileOverlay").classList.toggle("open", open);
+  }
+
+  // ==================== RENDER ALL ====================
+  function renderAll() {
+    document.getElementById("sidebarLibName").textContent = state.settings.libName;
+    document.title = state.settings.libName + " — Library Manager";
+    renderDashboard();
+    renderSeatMap();
+    renderStudents();
+    renderRequests();
+    renderAttendance();
+    fillSettingsForm();
+  }
+
+  function renderDashboard() {
+    const active = state.students.filter(s => s.status === "Active");
+    const totalSeats = Number(state.settings.totalSeats) || 40;
+    let freeFullCount = 0;
+    for (let i = 1; i <= totalSeats; i++) {
+      if (getActiveStudentsOnSeat(i).length === 0) freeFullCount++;
+    }
+
+    const thisMonth = todayISO().slice(0, 7);
+    const monthlyCol = state.payments
+      .filter(p => (p.date || "").startsWith(thisMonth))
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const todayCol = state.payments
+      .filter(p => p.date === todayISO())
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+    const pendingStudents = active.filter(s => Number(s.pendingFee) > 0);
+    const totalPending = pendingStudents.reduce((sum, s) => sum + Number(s.pendingFee || 0), 0);
+
+    const expiringSoon = active.filter(s => {
+      const d = daysDiffFromToday(s.expiryDate);
+      return d >= 0 && d <= 7;
+    });
+    const expired = active.filter(s => daysDiffFromToday(s.expiryDate) < 0);
+
+    document.getElementById("kpiOccupancy").textContent = `${active.length} / ${totalSeats}`;
+    document.getElementById("kpiFreeSeats").textContent = `${freeFullCount} seats completely empty`;
+    document.getElementById("kpiCollection").textContent = formatINR(monthlyCol);
+    document.getElementById("kpiTodayCollection").textContent = `Today: ${formatINR(todayCol)}`;
+    document.getElementById("kpiPending").textContent = formatINR(totalPending);
+    document.getElementById("kpiPendingCount").textContent = `${pendingStudents.length} students have dues`;
+    document.getElementById("kpiExpiring").textContent = `${expiringSoon.length} / ${expired.length}`;
+
+    // Shift-wise breakdown
+    const shifts = ["Morning", "Evening", "Full Day", "Night"];
+    document.getElementById("shiftSummaryGrid").innerHTML = shifts.map(sh => {
+      let avail = 0;
+      for (let i = 1; i <= totalSeats; i++) {
+        if (!isShiftOccupiedOnSeat(getActiveStudentsOnSeat(i), sh)) avail++;
+      }
+      const booked = totalSeats - avail;
+      return `
+        <div class="shift-mini" style="cursor:pointer;" onclick="switchView('seatmap'); setSeatShiftFilter('${sh}')">
+          <div style="font-size:12px; font-weight:700; color:var(--muted);">${sh}</div>
+          <div style="font-size:20px; font-weight:800; margin:6px 0 2px; color:#059669;">${avail} Free</div>
+          <div style="font-size:12px; color:var(--muted);">${booked} occupied out of ${totalSeats}</div>
+        </div>
+      `;
+    }).join("");
+
+    // Action needed list
+    const actionItems = [...expired, ...expiringSoon, ...pendingStudents]
+      .filter((v, idx, arr) => arr.findIndex(x => x.id === v.id) === idx)
+      .slice(0, 6);
+
+    const listEl = document.getElementById("dashAlertsList");
+    if (!actionItems.length) {
+      listEl.innerHTML = `<p style="font-size:13px; color:var(--muted); padding:16px 0;">Sab students up-to-date hain! Koi urgent alert nahi.</p>`;
+    } else {
+      listEl.innerHTML = actionItems.map(s => {
+        const d = daysDiffFromToday(s.expiryDate);
+        let tag = "";
+        if (d < 0) tag = `<span class="badge badge-red">Expired ${Math.abs(d)}d ago</span>`;
+        else if (d <= 7) tag = `<span class="badge badge-amber">Expires in ${d}d</span>`;
+        else tag = `<span class="badge badge-red">Due ${formatINR(s.pendingFee)}</span>`;
+
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+            <div>
+              <div style="font-weight:700; font-size:13.5px;">${s.name} <span style="color:var(--muted); font-weight:500;">(Seat #${s.seat || 'Float'})</span></div>
+              <div style="margin-top:3px;">${tag}</div>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="sendWhatsApp('${s.id}', 'reminder')">WhatsApp</button>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  function setSeatShiftFilter(shift, btnEl) {
+    currentSeatFilter = shift;
+    document.querySelectorAll("#shiftFilterPills .pill").forEach(p => {
+      const match = p.textContent.includes(shift) || (shift === "All" && p.textContent.includes("All"));
+      p.classList.toggle("active", match);
+    });
+    if (btnEl) {
+      document.querySelectorAll("#shiftFilterPills .pill").forEach(p => p.classList.remove("active"));
+      btnEl.classList.add("active");
+    }
+    renderSeatMap();
+  }
+
+  function renderSeatMap() {
+    const totalSeats = Number(state.settings.totalSeats) || 40;
+    let free = 0, partial = 0, full = 0;
+    let html = "";
+
+    for (let seatNo = 1; seatNo <= totalSeats; seatNo++) {
+      const occupants = getActiveStudentsOnSeat(seatNo);
+      const status = getSeatVisualStatus(occupants, currentSeatFilter);
+      if (status === "free") free++;
+      else if (status === "partial") partial++;
+      else full++;
+
+      const shiftsHtml = occupants.map(o => shiftBadgeHtml(o.shift)).join("");
+      const namesText = occupants.length
+        ? occupants.map(o => o.name.split(" ")[0]).join(", ")
+        : "Available";
+
+      html += `
+        <div class="seat-box status-${status}" onclick="openSeatModal(${seatNo})">
+          <div class="seat-head">
+            <span class="seat-num">#${seatNo}</span>
+            <span class="seat-status-dot"></span>
+          </div>
+          <div class="seat-shifts">${shiftsHtml || '<span style="font-size:10.5px; color:#059669; font-weight:600;">Empty</span>'}</div>
+          <div class="seat-occupant">${namesText}</div>
+        </div>
+      `;
+    }
+
+    document.getElementById("seatGrid").innerHTML = html;
+    document.getElementById("seatMapStats").textContent =
+      currentSeatFilter === "All"
+        ? `Showing All Shifts: ${free} Fully Free • ${partial} Half-Occupied • ${full} Full`
+        : `${currentSeatFilter} Shift Filter: ${free} Seats Available • ${full} Occupied`;
+
+    // Unreserved students
+    const unreserved = state.students.filter(s => s.status === "Active" && !s.seat);
+    const unSec = document.getElementById("unreservedSection");
+    if (unreserved.length) {
+      unSec.style.display = "block";
+      document.getElementById("unreservedList").innerHTML = unreserved.map(s => `
+        <div style="padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:#f8fafc; font-size:13px;">
+          <strong>${s.name}</strong> (${s.shift}) • Exp: ${formatINDate(s.expiryDate)}
+        </div>
+      `).join("");
+    } else {
+      unSec.style.display = "none";
+    }
+  }
+
+  function openSeatModal(seatNo) {
+    const occupants = getActiveStudentsOnSeat(seatNo);
+    document.getElementById("seatModalTitle").textContent = `Seat #${seatNo} — Details`;
+
+    let body = "";
+    if (!occupants.length) {
+      body += `<p style="font-size:14px; color:var(--muted); margin-bottom:16px;">Yeh seat abhi sabhi shifts ke liye khali hai.</p>`;
+    } else {
+      body += occupants.map(s => {
+        const d = daysDiffFromToday(s.expiryDate);
+        const statusBadge = d < 0 ? `<span class="badge badge-red">Expired</span>` : `<span class="badge badge-green">Exp: ${formatINDate(s.expiryDate)}</span>`;
+        return `
+          <div style="padding:14px; border-radius:14px; border:1px solid var(--border); background:#f8fafc; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div>
+                <div style="font-weight:800; font-size:15px;">${s.name}</div>
+                <div style="font-size:12.5px; color:var(--muted);">${s.phone} • <strong>${s.shift}</strong> ${s.locker ? '• Locker ' + s.locker : ''}</div>
+              </div>
+              ${statusBadge}
+            </div>
+            <div style="font-size:12.5px; margin-top:8px;">
+              Paid: <strong>${formatINR(s.paidFee)}</strong> | Pending: <strong style="color:${s.pendingFee > 0 ? '#dc2626' : '#059669'}">${formatINR(s.pendingFee)}</strong>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+              <button class="btn btn-success btn-sm" onclick="sendWhatsApp('${s.id}', 'reminder')">WhatsApp</button>
+              <button class="btn btn-outline btn-sm" onclick="closeModal('seatModal'); openPayModal('${s.id}')">Renew / Pay</button>
+              <button class="btn btn-outline btn-sm" onclick="closeModal('seatModal'); openStudentModal('${s.id}')">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="vacateStudent('${s.id}'); openSeatModal(${seatNo})">Vacate Seat</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Suggest free shifts on this seat
+    const freeShifts = ["Morning", "Evening", "Full Day", "Night"].filter(sh => !isShiftOccupiedOnSeat(occupants, sh));
+    if (freeShifts.length) {
+      body += `
+        <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+          <div style="font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:10px;">ASSIGN NEW STUDENT ON FREE SHIFT:</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${freeShifts.map(sh => `<button class="btn btn-primary btn-sm" onclick="closeModal('seatModal'); openStudentModal(null, {seat:${seatNo}, shift:'${sh}'})">+ ${sh}</button>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById("seatModalBody").innerHTML = body;
+    openModal("seatModal");
+  }
+
+  // ==================== STUDENTS TABLE ====================
+  function setStudentFilter(filter, btnEl) {
+    currentStudentFilter = filter;
+    document.querySelectorAll("#studentFilterPills .pill").forEach(p => {
+      p.classList.toggle("active", p.dataset.filter === filter);
+    });
+    if (btnEl) {
+      document.querySelectorAll("#studentFilterPills .pill").forEach(p => p.classList.remove("active"));
+      btnEl.classList.add("active");
+    }
+    renderStudents();
+  }
+
+  function renderStudents() {
+    const q = (document.getElementById("studentSearch").value || "").toLowerCase().trim();
+    let list = state.students.filter(s => {
+      if (currentStudentFilter === "archived") return s.status !== "Active";
+      if (s.status !== "Active") return false;
+      const d = daysDiffFromToday(s.expiryDate);
+      if (currentStudentFilter === "expiring") return d >= 0 && d <= 7;
+      if (currentStudentFilter === "expired") return d < 0;
+      if (currentStudentFilter === "pending") return Number(s.pendingFee) > 0;
+      return true;
+    });
+
+    if (q) {
+      list = list.filter(s =>
+        (s.name || "").toLowerCase().includes(q) ||
+        (s.phone || "").includes(q) ||
+        String(s.seat || "").includes(q) ||
+        (s.shift || "").toLowerCase().includes(q)
+      );
+    }
+
+    const tbody = document.getElementById("studentsTableBody");
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:28px; color:var(--muted);">Koi student record nahi mila.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(s => {
+      const d = daysDiffFromToday(s.expiryDate);
+      let expBadge = `<span class="badge badge-green">Active (${d}d left)</span>`;
+      if (s.status !== "Active") expBadge = `<span class="badge badge-gray">Vacated</span>`;
+      else if (d < 0) expBadge = `<span class="badge badge-red">Expired ${Math.abs(d)}d ago</span>`;
+      else if (d <= 7) expBadge = `<span class="badge badge-amber">Expiring in ${d}d</span>`;
+
+      return `
+        <tr>
+          <td>
+            <div style="font-weight:700;">${s.name}</div>
+            <div style="font-size:12px; color:var(--muted);">${s.phone} ${s.idProof ? '• ' + s.idProof : ''}</div>
+          </td>
+          <td>
+            <span class="badge badge-indigo">Seat #${s.seat || 'Float'}</span>
+            <div style="font-size:12px; color:var(--muted); margin-top:4px;">${s.shift} ${s.locker ? '• Locker ' + s.locker : ''}</div>
+          </td>
+          <td>
+            <div style="font-weight:600;">${formatINDate(s.expiryDate)}</div>
+            <div style="margin-top:4px;">${expBadge}</div>
+          </td>
+          <td>
+            <div style="font-weight:700;">Paid: ${formatINR(s.paidFee)} / ${formatINR(s.totalFee)}</div>
+            ${Number(s.pendingFee) > 0
+              ? `<span class="badge badge-red" style="margin-top:4px;">Pending: ${formatINR(s.pendingFee)}</span>`
+              : `<span class="badge badge-green" style="margin-top:4px;">Full Paid</span>`}
+          </td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${s.status === "Active" ? `
+                <button class="btn btn-outline btn-sm" onclick="openPayModal('${s.id}')">₹ Pay/Renew</button>
+                <button class="btn btn-success btn-sm" onclick="sendWhatsApp('${s.id}', 'receipt')">WA Receipt</button>
+                <button class="btn btn-outline btn-sm" onclick="openStudentModal('${s.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="vacateStudent('${s.id}')">Vacate</button>
+              ` : `
+                <button class="btn btn-outline btn-sm" onclick="restoreStudent('${s.id}')">Restore</button>
+              `}
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // ==================== ADD / EDIT STUDENT ====================
+  function openStudentModal(studentId = null, prefill = {}) {
+    document.getElementById("studentForm").reset();
+    document.getElementById("stuId").value = "";
+    document.getElementById("stuReqId").value = prefill.reqId || "";
+
+    if (studentId) {
+      const s = state.students.find(x => x.id === studentId);
+      if (!s) return;
+      document.getElementById("studentModalTitle").textContent = "Edit Student";
+      document.getElementById("stuId").value = s.id;
+      document.getElementById("stuName").value = s.name;
+      document.getElementById("stuPhone").value = s.phone;
+      document.getElementById("stuShift").value = s.shift;
+      document.getElementById("stuSeat").value = s.seat || "";
+      document.getElementById("stuIdProof").value = s.idProof || "";
+      document.getElementById("stuLocker").value = s.locker || "";
+      document.getElementById("stuJoinDate").value = s.joinDate;
+      document.getElementById("stuPlan").value = s.plan || 1;
+      document.getElementById("stuExpiry").value = s.expiryDate;
+      document.getElementById("stuTotalFee").value = s.totalFee;
+      document.getElementById("stuPaidFee").value = s.paidFee;
+      document.getElementById("stuPendingFee").value = s.pendingFee;
+    } else {
+      document.getElementById("studentModalTitle").textContent = "Add New Student";
+      document.getElementById("stuJoinDate").value = todayISO();
+      if (prefill.name) document.getElementById("stuName").value = prefill.name;
+      if (prefill.phone) document.getElementById("stuPhone").value = prefill.phone;
+      if (prefill.idProof) document.getElementById("stuIdProof").value = prefill.idProof;
+      if (prefill.shift) document.getElementById("stuShift").value = prefill.shift;
+      if (prefill.seat) document.getElementById("stuSeat").value = prefill.seat;
+      updateAutoExpiry();
+      document.getElementById("stuTotalFee").value = "";
+      document.getElementById("stuPaidFee").value = "";
+      document.getElementById("stuPendingFee").value = 0;
+    }
+    openModal("studentModal");
+  }
+
+  function updateAutoExpiry() {
+    const jd = document.getElementById("stuJoinDate").value || todayISO();
+    const months = document.getElementById("stuPlan").value || 1;
+    document.getElementById("stuExpiry").value = addMonthsISO(jd, months);
+  }
+
+  function onShiftOrPlanChange() {
+    updateAutoExpiry();
+  }
+
+  function updatePendingPreview() {
+    const tot = Number(document.getElementById("stuTotalFee").value || 0);
+    const paid = Number(document.getElementById("stuPaidFee").value || 0);
+    document.getElementById("stuPendingFee").value = Math.max(0, tot - paid);
+  }
+
+  function saveStudent(e) {
+    e.preventDefault();
+    const id = document.getElementById("stuId").value;
+    const reqId = document.getElementById("stuReqId").value;
+    const seatVal = document.getElementById("stuSeat").value ? Number(document.getElementById("stuSeat").value) : "";
+    const shiftVal = document.getElementById("stuShift").value;
+
+    // Seat conflict check
+    if (seatVal) {
+      const others = getActiveStudentsOnSeat(seatVal).filter(s => s.id !== id);
+      if (isShiftOccupiedOnSeat(others, shiftVal)) {
+        alert(`Seat #${seatVal} is already occupied for ${shiftVal} shift! Koi aur seat ya shift chunein.`);
+        return;
+      }
+    }
+
+    const totalFee = Number(document.getElementById("stuTotalFee").value || 0);
+    const paidFee = Number(document.getElementById("stuPaidFee").value || 0);
+    const pendingFee = Math.max(0, totalFee - paidFee);
+
+    const record = {
+      id: id || "STU" + Date.now().toString().slice(-5),
+      name: document.getElementById("stuName").value.trim(),
+      phone: document.getElementById("stuPhone").value.trim(),
+      shift: shiftVal,
+      seat: seatVal,
+      idProof: document.getElementById("stuIdProof").value.trim(),
+      locker: document.getElementById("stuLocker").value.trim(),
+      joinDate: document.getElementById("stuJoinDate").value,
+      plan: Number(document.getElementById("stuPlan").value),
+      expiryDate: document.getElementById("stuExpiry").value,
+      totalFee, paidFee, pendingFee,
+      status: "Active"
+    };
+
+    if (id) {
+      const idx = state.students.findIndex(s => s.id === id);
+      if (idx > -1) state.students[idx] = record;
+    } else {
+      state.students.unshift(record);
+      if (paidFee > 0) {
+        const payRec = { id: "PAY" + Date.now(), studentId: record.id, studentName: record.name, amount: paidFee, date: todayISO(), note: "Admission Fee" };
+        state.payments.unshift(payRec);
+        pushToCloud("add_payment", payRec);
+      }
+    }
+
+    if (reqId) {
+      state.requests = state.requests.filter(r => r.id !== reqId);
+      pushToCloud("delete_request", { id: reqId });
+    }
+
+    saveStateLocal();
+    pushToCloud("upsert_student", record);
+    closeModal("studentModal");
+    renderAll();
+    showToast(id ? "Student updated!" : "New student added!");
+  }
+
+  function vacateStudent(id) {
+    const s = state.students.find(x => x.id === id);
+    if (!s || !confirm(`${s.name} ki seat vacate (archive) karni hai?`)) return;
+    s.status = "Archived";
+    saveStateLocal();
+    pushToCloud("upsert_student", s);
+    renderAll();
+    showToast("Seat vacated & student archived.");
+  }
+
+  function restoreStudent(id) {
+    const s = state.students.find(x => x.id === id);
+    if (!s) return;
+    if (s.seat && isShiftOccupiedOnSeat(getActiveStudentsOnSeat(s.seat), s.shift)) {
+      s.seat = "";
+      alert("Purani seat bhar chuki hai, student ko Unreserved mein restore kiya gaya hai. Edit karke nayi seat dein.");
+    }
+    s.status = "Active";
+    saveStateLocal();
+    pushToCloud("upsert_student", s);
+    renderAll();
+    showToast("Student restored!");
+  }
+
+  // ==================== PAY PENDING / RENEW ====================
+  function openPayModal(studentId) {
+    const s = state.students.find(x => x.id === studentId);
+    if (!s) return;
+    document.getElementById("payModalTitle").textContent = `${s.name} — Fee & Renew`;
+    document.getElementById("payModalBody").innerHTML = `
+      <div style="padding:12px; border-radius:12px; background:#f8fafc; margin-bottom:16px; font-size:13px;">
+        Seat <strong>#${s.seat || 'Float'}</strong> (${s.shift}) • Current Expiry: <strong>${formatINDate(s.expiryDate)}</strong><br/>
+        Pending Due: <strong style="color:#dc2626;">${formatINR(s.pendingFee)}</strong>
+      </div>
+      ${s.pendingFee > 0 ? `
+        <div style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+          <label>Clear Pending Fee (₹)</label>
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <input id="payDueInput" type="number" class="input" value="${s.pendingFee}" max="${s.pendingFee}" />
+            <button class="btn btn-success" onclick="submitDuePayment('${s.id}')">Collect Due</button>
+          </div>
+        </div>
+      ` : ""}
+      <div>
+        <div style="font-weight:700; font-size:14px; margin-bottom:10px;">Renew Membership</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Extend By</label>
+            <select id="renewMonths" class="select">
+              <option value="1">1 Month</option>
+              <option value="3">3 Months</option>
+              <option value="6">6 Months</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Renewal Fee (₹)</label>
+            <input id="renewTotal" type="number" class="input" placeholder="Total fee" />
+          </div>
+          <div class="form-group full">
+            <label>Amount Received Now (₹)</label>
+            <input id="renewPaid" type="number" class="input" placeholder="Paid amount" />
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="submitRenewal('${s.id}')">Confirm Renewal</button>
+      </div>
+    `;
+    openModal("payModal");
+  }
+
+  function submitDuePayment(id) {
+    const s = state.students.find(x => x.id === id);
+    const amt = Number(document.getElementById("payDueInput").value || 0);
+    if (!s || amt <= 0) return;
+    s.paidFee = Number(s.paidFee) + amt;
+    s.pendingFee = Math.max(0, Number(s.pendingFee) - amt);
+    const payRec = { id: "PAY" + Date.now(), studentId: s.id, studentName: s.name, amount: amt, date: todayISO(), note: "Pending Due Cleared" };
+    state.payments.unshift(payRec);
+    saveStateLocal();
+    pushToCloud("upsert_student", s);
+    pushToCloud("add_payment", payRec);
+    closeModal("payModal");
+    renderAll();
+    showToast(`${formatINR(amt)} collected!`);
+  }
+
+  function submitRenewal(id) {
+    const s = state.students.find(x => x.id === id);
+    const months = Number(document.getElementById("renewMonths").value || 1);
+    const tot = Number(document.getElementById("renewTotal").value || 0);
+    const paid = Number(document.getElementById("renewPaid").value || 0);
+    if (!s || tot <= 0) { alert("Valid renewal fee enter karein."); return; }
+
+    const baseDate = daysDiffFromToday(s.expiryDate) >= 0 ? s.expiryDate : todayISO();
+    s.expiryDate = addMonthsISO(baseDate, months);
+    s.totalFee = tot;
+    s.paidFee = paid;
+    s.pendingFee = Number(s.pendingFee || 0) + Math.max(0, tot - paid);
+
+    if (paid > 0) {
+      const payRec = { id: "PAY" + Date.now(), studentId: s.id, studentName: s.name, amount: paid, date: todayISO(), note: `Renewed ${months}M` };
+      state.payments.unshift(payRec);
+      pushToCloud("add_payment", payRec);
+    }
+
+    saveStateLocal();
+    pushToCloud("upsert_student", s);
+    closeModal("payModal");
+    renderAll();
+    showToast("Membership renewed!");
+  }
+
+  // ==================== WHATSAPP 1-TAP TEMPLATES ====================
+  function sendWhatsApp(studentId, type = "reminder") {
+    const s = state.students.find(x => x.id === studentId);
+    if (!s) return;
+    const lib = state.settings.libName;
+    const upi = state.settings.upiId ? `\nUPI ID: ${state.settings.upiId}` : "";
+    let msg = "";
+
+    if (type === "receipt") {
+      msg = `Namaste ${s.name},\n*${lib}* mein aapki fee receipt:\n\n• Seat No: #${s.seat || "Unreserved"} (${s.shift})\n• Paid Amount: ${formatINR(s.paidFee)}\n• Pending Balance: ${formatINR(s.pendingFee)}\n• Valid Till: ${formatINDate(s.expiryDate)}\n\nDhanyawad!`;
+    } else {
+      msg = `Namaste ${s.name},\n*${lib}* ki taraf se reminder:\n\n• Seat No: #${s.seat || "Unreserved"} (${s.shift})\n• Expiry Date: ${formatINDate(s.expiryDate)}\n• Pending Fee: ${formatINR(s.pendingFee)}${upi}\n\nKripya samay par renewal/payment kar dein taaki aapki seat reserved rahe.`;
+    }
+    window.open(`https://wa.me/91${s.phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  }
+
+  // ==================== REQUESTS ====================
+  function renderRequests() {
+    const badge = document.getElementById("reqBadge");
+    if (state.requests.length) {
+      badge.style.display = "inline-block";
+      badge.textContent = state.requests.length;
+    } else {
+      badge.style.display = "none";
+    }
+
+    const tbody = document.getElementById("requestsTableBody");
+    if (!state.requests.length) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:26px; color:var(--muted);">Koi pending admission request nahi hai.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = state.requests.map(r => `
+      <tr>
+        <td>${formatINDate(r.date)}</td>
+        <td><strong>${r.name}</strong><div style="font-size:12px; color:var(--muted);">${r.phone}</div></td>
+        <td><span class="badge badge-indigo">${r.shift}</span></td>
+        <td>${r.idProof || "-"}</td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-primary btn-sm" onclick='approveRequest(${JSON.stringify(r)})'>Approve & Allot Seat</button>
+            <button class="btn btn-danger btn-sm" onclick="rejectRequest('${r.id}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  function approveRequest(req) {
+    openStudentModal(null, { reqId: req.id, name: req.name, phone: req.phone, shift: req.shift, idProof: req.idProof });
+  }
+
+  function rejectRequest(id) {
+    state.requests = state.requests.filter(r => r.id !== id);
+    saveStateLocal();
+    pushToCloud("delete_request", { id });
+    renderRequests();
+    showToast("Request removed.");
+  }
+
+  // ==================== ATTENDANCE & 5+ DAYS ABSENT ====================
+  function renderAttendance() {
+    const t = todayISO();
+    document.getElementById("todayDateLabel").textContent = "Date: " + formatINDate(t);
+    const todayLogs = state.attendance.filter(a => a.date === t);
+    const tbody = document.getElementById("attendanceTableBody");
+
+    if (!todayLogs.length) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:22px; color:var(--muted);">Aaj abhi tak koi check-in nahi hua.</td></tr>`;
+    } else {
+      tbody.innerHTML = todayLogs.map(a => `
+        <tr>
+          <td><strong>${a.time}</strong></td>
+          <td>${a.name}</td>
+          <td><span class="badge badge-indigo">#${a.seat || "Float"}</span></td>
+          <td>${a.shift}</td>
+        </tr>
+      `).join("");
+    }
+
+    // Absent 5+ days check
+    const active = state.students.filter(s => s.status === "Active");
+    const longAbsent = active.filter(s => {
+      const logs = state.attendance.filter(a => a.studentId === s.id || a.phone === s.phone);
+      const lastDate = logs.length ? logs.map(l => l.date).sort().reverse()[0] : s.joinDate;
+      return daysDiffFromToday(lastDate) <= -5;
+    });
+
+    const absEl = document.getElementById("absentAlertList");
+    if (!longAbsent.length) {
+      absEl.innerHTML = `<p style="font-size:13px; color:var(--muted);">Abhi koi active student 5+ din se absent nahi hai.</p>`;
+    } else {
+      absEl.innerHTML = longAbsent.map(s => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #f1f5f9;">
+          <div>
+            <div style="font-weight:700; font-size:13.5px;">${s.name} (Seat #${s.seat || "Float"})</div>
+            <div style="font-size:12px; color:#dc2626;">5+ days no check-in</div>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="sendWhatsApp('${s.id}', 'reminder')">Check-in WA</button>
+        </div>
+      `).join("");
+    }
+  }
+
+  function openManualAttendance() {
+    const phone = prompt("Student ka 10-digit mobile number dalein:");
+    if (!phone) return;
+    const res = markAttendanceByPhone(phone.trim());
+    alert(res.msg);
+    renderAttendance();
+  }
+
+  function markAttendanceByPhone(phone) {
+    const s = state.students.find(x => x.status === "Active" && x.phone === phone);
+    if (!s) return { ok: false, msg: "Is mobile number se koi Active student nahi mila." };
+
+    const t = todayISO();
+    const already = state.attendance.find(a => a.phone === phone && a.date === t);
+    if (already) return { ok: true, msg: `${s.name}, aapki attendance aaj ${already.time} par already mark ho chuki hai!`, student: s };
+
+    const timeStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+    const rec = { id: "ATT" + Date.now(), studentId: s.id, name: s.name, phone: s.phone, seat: s.seat, shift: s.shift, date: t, time: timeStr };
+    state.attendance.unshift(rec);
+    saveStateLocal();
+    pushToCloud("add_attendance", rec);
+    return { ok: true, msg: `Welcome ${s.name}! Seat #${s.seat || "Unreserved"} (${s.shift}) — Check-in marked at ${timeStr}.`, student: s };
+  }
+
+  // ==================== QR STANDEE ====================
+  function renderQRCodes() {
+    const base = getBaseUrl();
+    const joinUrl = base + "?join=1";
+    const attendUrl = base + "?attend=1";
+    document.getElementById("qrJoinImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(joinUrl)}`;
+    document.getElementById("qrAttendImg").src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(attendUrl)}`;
+    document.getElementById("qrJoinUrl").textContent = joinUrl;
+    document.getElementById("qrAttendUrl").textContent = attendUrl;
+  }
+
+  // ==================== SETTINGS ====================
+  function fillSettingsForm() {
+    document.getElementById("setLibName").value = state.settings.libName;
+    document.getElementById("setTotalSeats").value = state.settings.totalSeats;
+    document.getElementById("setUpiId").value = state.settings.upiId || "";
+    document.getElementById("setLockerFee").value = state.settings.lockerFee;
+    document.getElementById("setFeeMorning").value = state.settings.feeMorning;
+    document.getElementById("setFeeEvening").value = state.settings.feeEvening;
+    document.getElementById("setFeeFullDay").value = state.settings.feeFullDay;
+    document.getElementById("setFeeNight").value = state.settings.feeNight;
+    document.getElementById("setScriptUrl").value = state.settings.scriptUrl || "";
+  }
+
+  function saveSettings(e) {
+    e.preventDefault();
+    state.settings = {
+      libName: document.getElementById("setLibName").value.trim(),
+      totalSeats: Number(document.getElementById("setTotalSeats").value) || 40,
+      upiId: document.getElementById("setUpiId").value.trim(),
+      lockerFee: Number(document.getElementById("setLockerFee").value) || 0,
+      feeMorning: Number(document.getElementById("setFeeMorning").value) || 0,
+      feeEvening: Number(document.getElementById("setFeeEvening").value) || 0,
+      feeFullDay: Number(document.getElementById("setFeeFullDay").value) || 0,
+      feeNight: Number(document.getElementById("setFeeNight").value) || 0,
+      scriptUrl: document.getElementById("setScriptUrl").value.trim()
+    };
+    saveStateLocal();
+    pushToCloud("save_settings", state.settings);
+    renderAll();
+    showToast("Library settings saved!");
+    if (state.settings.scriptUrl) syncWithCloud();
+  }
+
+  // ==================== PUBLIC QR MODES (?join=1 & ?attend=1) ====================
+  function handlePublicQRModes() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("join") && !params.has("attend")) return false;
+
+    document.getElementById("appShell").style.display = "none";
+    const box = document.getElementById("publicContainer");
+    box.style.display = "flex";
+
+    if (params.has("join")) {
+      box.innerHTML = `
+        <div class="card public-card">
+          <span class="badge badge-indigo">${state.settings.libName}</span>
+          <h2 style="font-size:22px; font-weight:800; margin:10px 0 4px;">New Student Admission</h2>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:18px;">Apni details submit karein, desk par aapko seat allot kar di jayegi.</p>
+          <form onsubmit="submitPublicJoin(event)">
+            <div class="form-group" style="margin-bottom:12px;">
+              <label>Full Name *</label>
+              <input id="pubName" class="input" required placeholder="Apna naam likhein" />
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label>Mobile Number (10 digits) *</label>
+              <input id="pubPhone" class="input" required pattern="[0-9]{10}" maxlength="10" placeholder="98XXXXXXXX" />
+            </div>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label>Preferred Shift *</label>
+              <select id="pubShift" class="select">
+                <option value="Morning">Morning (6 AM – 2 PM)</option>
+                <option value="Evening">Evening (2 PM – 10 PM)</option>
+                <option value="Full Day">Full Day (6 AM – 10 PM)</option>
+                <option value="Night">Night (10 PM – 6 AM)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:18px;">
+              <label>Aadhaar / ID Number (Optional)</label>
+              <input id="pubId" class="input" placeholder="Last 4 digits" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Submit Admission Request</button>
+          </form>
+          <div id="pubResult" style="margin-top:14px;"></div>
+        </div>
+      `;
+    } else if (params.has("attend")) {
+      box.innerHTML = `
+        <div class="card public-card" style="text-align:center;">
+          <span class="badge badge-green">${state.settings.libName}</span>
+          <h2 style="font-size:22px; font-weight:800; margin:10px 0 4px;">Daily Attendance Check-In</h2>
+          <p style="font-size:13px; color:var(--muted); margin-bottom:18px;">Apna registered 10-digit mobile number dalein</p>
+          <form onsubmit="submitPublicAttend(event)">
+            <input id="attPhone" class="input" required pattern="[0-9]{10}" maxlength="10" placeholder="Enter 10-digit mobile number" style="text-align:center; font-size:17px; font-weight:700; margin-bottom:14px;" />
+            <button type="submit" class="btn btn-success" style="width:100%; padding:13px;">✅ Mark Attendance</button>
+          </form>
+          <div id="attResult" style="margin-top:16px;"></div>
+        </div>
+      `;
+    }
+    return true;
+  }
+
+  function submitPublicJoin(e) {
+    e.preventDefault();
+    const rec = {
+      id: "REQ" + Date.now(),
+      date: todayISO(),
+      name: document.getElementById("pubName").value.trim(),
+      phone: document.getElementById("pubPhone").value.trim(),
+      shift: document.getElementById("pubShift").value,
+      idProof: document.getElementById("pubId").value.trim()
+    };
+    state.requests.unshift(rec);
+    saveStateLocal();
+    pushToCloud("add_request", rec);
+    document.getElementById("pubResult").innerHTML = `<div class="badge badge-green" style="width:100%; justify-content:center; padding:12px;">✅ Request submit ho gayi! Kripya reception par contact karein.</div>`;
+    e.target.reset();
+  }
+
+  function submitPublicAttend(e) {
+    e.preventDefault();
+    const phone = document.getElementById("attPhone").value.trim();
+    const res = markAttendanceByPhone(phone);
+    document.getElementById("attResult").innerHTML = `
+      <div class="badge ${res.ok ? 'badge-green' : 'badge-red'}" style="width:100%; justify-content:center; padding:12px; font-size:13px; line-height:1.4;">
+        ${res.msg}
+      </div>
+    `;
+    if (res.ok) e.target.reset();
+  }
+
+  // ==================== MODAL HELPERS & INIT ====================
+  function openModal(id) { document.getElementById(id).classList.add("open"); }
+  function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+  // Init App
+  loadState();
+  if (!handlePublicQRModes()) {
+    renderAll();
+    if (getScriptUrl()) syncWithCloud();
+  }
+</script>
+</body>
+</html>
